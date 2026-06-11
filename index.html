@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yingren Wang - Portfolio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 让桌面图标不会被意外选中，更像真桌面 */
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, 'SF Pro Text', 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        /* macOS 壁纸区域 - 你可以换成自己的图片 */
+        .desktop {
+            width: 100%;
+            height: 100%;
+            background: url('images/background.jpg') center/cover no-repeat, radial-gradient(circle at 30% 20%, #1a2a3a, #0a0f14);
+            /* 背景图使用 images/background.jpeg；保留渐变作为 fallback */
+            position: relative;
+            padding: 20px;
+        }
+
+        /* 桌面图标网格 (左上角区域) */
+        .desktop-icons {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 25;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+            transition: transform 0.1s ease;
+            border-radius: 6px;
+            padding: 8px 4px;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.02);
+        }
+
+        .desktop-icon:active {
+            transform: scale(0.98);
+        }
+
+        .icon-img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .icon-img img {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .icon-emoji {
+            font-size: 48px;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .icon-label {
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            font-size: 12px;
+            font-weight: 500;
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            padding: 4px 8px;
+            border-radius: 12px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* mac header */
+        .mac-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            color: #fff;
+            z-index: 200;
+            pointer-events: none;
+            font-size: 13px;
+            backdrop-filter: blur(6px);
+        }
+        .mac-header > div { pointer-events: auto; }
+        .mac-left { width: 60px; font-size: 1.2em;}
+        .mac-right { width: 220px; text-align: right; display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+
+        .lang-btn {
+            width:22px; height:22px; background:#fff; border-radius:4px; border:0; font-weight:700; color:#222; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.15);
+            display:inline-flex; align-items:center; justify-content:center; font-size:11px; padding:0; 
+        }
+        .date-time-container { min-width: 130px; text-justify: distribute; text-align: justify;}
+        /* .mac-right { width: auto; text-align: right; } */
+
+        /* compose window */
+        .compose-window {
+            position: fixed;
+            top: 80px;
+            right: 80px;
+            width: 420px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            z-index: 210;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            font-family: inherit;
+        }
+        .compose-header { display:flex; align-items:center; padding:8px 12px; background:linear-gradient(#f6f6f8,#efeff2); }
+        .traffic { display:flex; gap:6px; align-items:center; }
+        .dot { width:12px; height:12px; border-radius:50%; display:inline-block; position:relative; transition: transform 0.12s ease; cursor: default; }
+        .dot.red{ background:#ff5f57; cursor: pointer; }
+        .dot.yellow{ background:#ffbd2e; }
+        .dot.green{ background:#28c840; }
+        /* show an × when hovering the red dot */
+        .dot.red::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: transparent;
+            font-size: 8px;
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .dot.red:hover::after { content: '✕'; color: #202020; }
+        .compose-title { flex:1; text-align:center; font-weight:600; }
+        .compose-body { padding:12px; display:flex; flex-direction:column; gap:8px; }
+        .compose-body input, .compose-body textarea { width:100%; padding:8px; border-radius:6px; border:1px solid #ddd; font-size:14px; }
+        .compose-buttons { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+        .compose-buttons button { padding:6px 12px; border-radius:6px; border:none; cursor:pointer; }
+        .compose-buttons button#composeSend { background:#007aff; color:#fff; }
+
+        /* confirm window */
+        .confirm-window { position: fixed; top: 50%; left:50%; transform:translate(-50%,-50%); display:none; z-index:220; }
+        .confirm-body { background:#fff; padding:18px; border-radius:10px; box-shadow:0 20px 40px rgba(0,0,0,0.35); min-width:320px; }
+        .confirm-buttons { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+        .confirm-buttons button { padding:6px 12px; border-radius:6px; border:none; cursor:pointer; }
+        .confirm-buttons button#confirmYes { background:#007aff; color:#fff; }
+
+        /* ========== 便利贴 (右上角) ========== */
+        .sticky-note {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(145deg, #fff9c4, #fff3a0);
+            padding: 20px 18px;
+            box-shadow: 8px 12px 20px rgba(0,0,0,0.25), 0 1px 1px rgba(255,255,200,0.8) inset;
+            font-family: 'Courier New', 'SF Mono', monospace;
+            color: #2c2b26;
+            transition: transform 0.2s;
+            z-index: 20;
+        }
+        
+        /* Light-green sticky note variant */
+        .sticky-note.green {
+            background: linear-gradient(145deg, #eaffd8, #d6f7b8);
+            box-shadow: 8px 12px 20px rgba(0,0,0,0.18), 0 1px 1px rgba(255,255,255,0.6) inset;
+            color: #123b18;
+            z-index: 21;
+        }
+        
+        .sticky-note.green .info-label { color: #0b5a22; }
+
+
+        .sticky-note h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed #d4c97a;
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        .sticky-note p {
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 8px 0;
+        }
+
+        .sticky-note .info-label {
+            font-weight: bold;
+            color: #9b6a1a;
+        }
+
+        /* ========== macOS Dock 栏 ========== */
+        .dock {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(32, 32, 32, 0.75);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 8px 20px;
+            display: flex;
+            gap: 6px;
+            z-index: 30;
+            border: 0.5px solid rgba(255,255,255,0.2);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .dock-icon {
+            width: 52px;
+            height: 52px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+
+        .dock-icon:hover {
+            transform: translateY(-6px) scale(1.05);
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 简单的弹窗模拟 (点击文件后出现) */
+        .modal-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            max-width: 80vw;
+            background: rgba(240,240,245,0.98);
+            backdrop-filter: blur(32px);
+            /* border-radius: 16px; */
+            box-shadow: 0 25px 50px -12px black;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* Ensure dock images are perfectly centered inside dock icons */
+        .dock .icon-img {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .dock .icon-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display:block;
+        }
+        /* center emoji icons inside dock items and remove extra bottom margin */
+        .dock .icon-emoji {
+            margin: 0;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px; /* slightly smaller to fit dock */
+        }
+
+        .modal-header {
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            border-bottom: 1px solid #ccc;
+        }
+
+        .modal-content {
+            padding: 24px;
+            max-height: 60vh;
+            overflow-y: auto;
+            color: #1e293b;
+        }
+
+        .close-modal {
+            cursor: pointer;
+            font-size: 24px;
+            line-height: 1;
+            background: rgba(0,0,0,0.1);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-modal:hover {
+            background: rgba(0,0,0,0.2);
+        }
+
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            z-index: 90;
+            display: none;
+        }
+
+        /* 当屏幕宽度小于等于 768px（平板/手机竖屏）时 */
+        @media (max-width: 768px) {
+            /* 桌面图标区域：从左上角稍微往内移，避免贴边 */
+            .desktop-icons {
+                top: 60px;
+                left: 16px;
+                gap: 16px;
+            }
+
+            /* 每个桌面图标稍微缩小一点 */
+            .desktop-icon {
+                width: 64px;
+                padding: 4px 2px;
+            }
+            .icon-img img, .icon-emoji {
+                width: 36px;
+                height: 36px;
+                font-size: 36px;
+            }
+            .icon-label {
+                font-size: 10px;
+                padding: 2px 6px;
+            }
+
+            /* 右上角便利贴：宽度自适应，不要超出屏幕 */
+            .sticky-note {
+                width: 260px;
+                height: auto;
+                top: 80px;
+                right: 16px;
+                padding: 12px;
+               
+            }
+            .sticky-note h3 {
+                font-size: 14px;
+            }
+            .sticky-note p {
+                font-size: 10px;
+            }
+
+            .sticky-note.green {
+                top: 300px !important
+            }
+
+            /* Dock 栏：缩小图标，底部留更多空间 */
+            .dock {
+                padding: 6px 12px;
+                gap: 4px;
+                bottom: 8px;
+            }
+            .dock-icon {
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+            }
+            .dock .icon-emoji {
+                font-size: 28px;
+            }
+
+            /* 邮件弹窗：宽度适应屏幕 */
+            .compose-window {
+                width: 90%;
+                right: 5%;
+                top: 20%;
+                left: 5%;
+            }
+        }
+
+        /* 当屏幕宽度小于等于 480px（手机小屏）时，进一步压缩 */
+        @media (max-width: 480px) {
+            .desktop-icons {
+                gap: 12px;
+                top: 70px;
+                left: 8px;
+            }
+            .desktop-icon {
+                width: 56px;
+            }
+            .sticky-note {
+                width: 220px;
+                height: auto;
+                top: 90px;
+                right: 8px;
+                padding-bottom: 20px;
+            }
+            .dock-icon {
+                width: 38px;
+                height: 38px;
+            }
+            .dock .icon-emoji {
+                font-size: 24px;
+            }
+            /* 隐藏顶部右侧的语言切换按钮文字（可选） */
+            .lang-btn {
+                width: 28px;
+                font-size: 10px;
+            }
+            .date-time-container {
+                font-size: 10px;
+                min-width: auto;
+            }
+        } 
+
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- macOS style header with apple icon and live clock -->
+    <header class="mac-header" aria-hidden="false">
+        <div class="mac-left"></div>
+        <div class="mac-center"></div>
+        <div class="mac-right">
+            <button id="langToggle" class="lang-btn" aria-label="Change language">拼</button>
+            <div class="date-time-container">Loading...
+            </div>
+        </div>
+    </header>
+
+<div class="desktop">
+    <!-- 桌面图标区域 (GitHub, LinkedIn, Resume.pdf) -->
+    <div class="desktop-icons">
+        <!-- GitHub 链接 -->
+        <div class="desktop-icon" data-type="link" data-url="https://github.com/yingren-wang">
+            <div class="icon-img">
+                <img src="images/github_logo.png" alt="GitHub">
+            </div>
+            <span class="icon-label" data-i18n="label.github">GitHub</span>
+        </div>
+        <!-- LinkedIn 链接 -->
+        <div class="desktop-icon" data-type="link" data-url="https://linkedin.com/in/yingren-wang">
+            <div class="icon-img">
+                <img src="images/linkedin_logo.png" alt="LinkedIn">
+            </div>
+            <span class="icon-label" data-i18n="label.linkedin">LinkedIn</span>
+        </div>
+        <!-- Resume PDF -->
+        <div class="desktop-icon" data-type="pdf" data-file="resume.pdf">
+            <div class="icon-emoji">📄</div>
+            <span class="icon-label" data-i18n="label.resume">Resume.pdf</span>
+        </div>
+        <!-- Mail desktop icon -->
+        <div class="desktop-icon" data-type="mail" id="mailIcon">
+            <div class="icon-emoji">✉️</div>
+            <span class="icon-label" data-i18n="label.mail">Mail</span>
+        </div>
+    </div>
+
+    <!-- 右上角便利贴 (基本信息你先占位，后面自己改) -->
+    <div class="sticky-note" id="stickyNote" style="background: #fef7c0;">
+        <h3 data-i18n="sticky.title">📌 王英人</h3>
+        <p><span class="info-label" data-i18n="sticky.phone">电话</span> 195-0999-4711</p>
+        <p><span class="info-label email" data-i18n="sticky.emailLabel">邮箱</span> <span id="stickyEmail">wang_ying_ren@126.com</span></p>
+        <p><span class="info-label" data-i18n="sticky.location">坐标</span> <span data-i18n="sticky.locationText"> 洛杉矶 / 南京 / 远程</span></p>
+        <p><span class="info-label" data-i18n="sticky.codeLanguage">技能</span> Python / Java / C++</p>
+        <p><span class="info-label" data-i18n="sticky.languages">语言</span> <span data-i18n="sticky.languagesText">中文 / 英文 / 韩语</span></p>
+    </div>
+
+    <!-- Light-green sticky note positioned to overlap the yellow one -->
+    <div class="sticky-note green" id="greenSticky">
+           <h3 data-i18n="green.title">🟩 关于我</h3>
+           <p><span class="info-label" data-i18n="green.hope">希望</span> <span data-i18n="green.hopeText">有一个更好的世界</span></p>
+           <p><span class="info-label" data-i18n="green.hobbies">爱好</span> <span data-i18n="green.hobbiesText">表演 / 舞蹈 / 作曲 / 旅行</span></p>
+           <p><span class="info-label" data-i18n="green.skills">技能</span> <span data-i18n="green.skillsText">问题解决 / 团队合作 / 领导力</span></p>
+    </div>
+
+    <!-- 底部 Dock (可以放常用快捷方式) -->
+    <div class="dock">
+            <div class="dock-icon" data-type="link" data-url="https://github.com/yingren-wang">
+                <div class="icon-img"><img src="images/github_logo.png" alt="GitHub"></div>
+            </div>
+            <div class="dock-icon" data-type="link" data-url="https://linkedin.com/in/yingren-wang">
+                <div class="icon-img"><img src="images/linkedin_logo.png" alt="LinkedIn"></div>
+            </div>
+            <div class="dock-icon" data-type="pdf" data-file="resume.pdf">
+                <div class="icon-emoji">📄</div>
+            </div>
+            <div class="dock-icon" data-type="mail" id="mailIconDock">
+                <div class="icon-emoji">✉️</div>
+            </div>
+    </div>
+</div>
+
+<!-- 弹窗模拟打开 Resume 或显示信息 -->
+<div class="overlay" id="overlay"></div>
+<div class="modal-window" id="modal">
+    <div class="modal-header">
+        <span id="modalTitle">文档</span>
+        <span class="close-modal" id="closeModalBtn">✕</span>
+    </div>
+    <div class="modal-content" id="modalContent">
+        <!-- 动态内容 -->
+    </div>
+</div>
+
+<!-- Compose window (macOS style) -->
+<div class="compose-window" id="composeWindow" aria-hidden="true">
+    <div class="compose-header">
+        <div class="traffic">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+        </div>
+        <div class="compose-title" data-i18n="compose.title">New Message</div>
+        <div class="compose-actions"></div>
+    </div>
+    <div class="compose-body">
+        <label data-i18n="compose.to">To</label>
+        <input type="text" id="composeTo" readonly>
+        <label data-i18n="compose.subject">Subject</label>
+        <input type="text" id="composeSubject" placeholder="Subject">
+        <label data-i18n="compose.message">Message</label>
+        <textarea id="composeBody" rows="8" placeholder="Write your message..."></textarea>
+        <div class="compose-buttons">
+            <button id="composeCancel">Cancel</button>
+            <button id="composeSend">Send</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm send modal -->
+<div class="confirm-window" id="confirmWindow" aria-hidden="true">
+    <div class="confirm-body">
+        <p id="confirmText">Send this email?</p>
+        <div class="confirm-buttons">
+            <button id="confirmNo">Cancel</button>
+            <button id="confirmYes">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---- Translations ----
+    const TRANSLATIONS = {
+        zh: {
+            'pageTitle': '王英人 - 个人主页',
+            'label.github': 'GitHub',
+            'label.linkedin': '领英',
+            'label.resume': '简历',
+            'label.mail': '邮件',
+            'sticky.title': '📌 王英人',
+            'sticky.phone': '电话',
+            'sticky.emailLabel': '邮箱',
+            'sticky.location': '坐标',
+            'sticky.locationText': '洛杉矶 / 南京 / 远程协作',
+            'sticky.codeLanguage': '技能',
+            'sticky.languages': '语言',
+            'sticky.languagesText': '中文 / 英文 / 韩语',
+            'green.title': '❤️ 关于我',
+            'green.hope': '希望',
+            'green.hopeText': '有一个更好的世界',
+            'green.hobbies': '爱好',
+            'green.hobbiesText': '表演 / 舞蹈 / 作曲 / 旅行',
+            'green.skills': '技能',
+            'green.skillsText': '问题解决 / 团队合作 / 领导力',
+            'compose.title': '新邮件',
+            'compose.to': '收件人',
+            'compose.subject': '主题',
+            'compose.message': '内容',
+            'compose.placeholder.subject': '主题',
+            'compose.placeholder.body': '在这里输入邮件内容...',
+            'button.cancel': '取消',
+            'button.send': '发送',
+            'confirm.send': '发送邮件到 {to} 吗？',
+        },
+        en: {
+            'label.github': 'GitHub',
+            'label.linkedin': 'LinkedIn',
+            'label.resume': 'Resume.pdf',
+            'label.mail': 'Mail',
+            'sticky.title': '📌 Yingren Wang',
+            'sticky.phone': 'Phone',
+            'sticky.emailLabel': 'Email',
+            'sticky.location': 'Location',
+            'sticky.locationText': 'Los Angeles, US / Nanjing, China / Remote',
+            'sticky.codeLanguage': 'Skills',
+            'sticky.languages': 'Languages',
+            'sticky.languagesText': 'Chinese / English / Korean',
+            'green.title': '❤️ About Me',
+            'green.hope': 'Hope',
+            'green.hopeText': 'Make the world better',
+            'green.hobbies': 'Hobbies',
+            'green.hobbiesText': 'Acting / Dance / Composition / Travel',
+            'green.skills': 'Skills',
+            'green.skillsText': 'Problem solving / Teamwork / Leadership',
+            'compose.title': 'New Message',
+            'compose.to': 'To',
+            'compose.subject': 'Subject',
+            'compose.message': 'Message',
+            'compose.placeholder.subject': 'Subject',
+            'compose.placeholder.body': 'Write your message here...',
+            'button.cancel': 'Cancel',
+            'button.send': 'Send',
+            'confirm.send': 'Send email to {to}?',
+        }
+    };
+
+    function t(key) {
+        const lang = window.currentLang || localStorage.getItem('lang') || 'zh';
+        const cur = TRANSLATIONS[lang] && TRANSLATIONS[lang][key];
+        return cur === undefined ? undefined : cur;
+    }
+
+    function applyTranslations() {
+        // replace elements with data-i18n
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            const val = t(key);
+            if (val !== undefined) el.innerText = val;
+        });
+
+        // buttons and placeholders
+        const lang = window.currentLang || localStorage.getItem('lang') || 'zh';
+        document.getElementById('composeTo').previousElementSibling && (document.getElementById('composeTo').previousElementSibling.innerText = t('compose.to'));
+        document.getElementById('composeSubject').previousElementSibling && (document.getElementById('composeSubject').previousElementSibling.innerText = t('compose.subject'));
+        document.getElementById('composeBody').previousElementSibling && (document.getElementById('composeBody').previousElementSibling.innerText = t('compose.message'));
+        document.getElementById('composeSubject').placeholder = t('compose.placeholder.subject');
+        document.getElementById('composeBody').placeholder = t('compose.placeholder.body');
+        document.getElementById('composeCancel').innerText = t('button.cancel');
+        document.getElementById('composeSend').innerText = t('button.send');
+
+        // confirm and modal titles
+        document.getElementById('modalTitle') && (document.getElementById('modalTitle').innerText = t('modal.title') || document.getElementById('modalTitle').innerText);
+        document.getElementById('confirmNo') && (document.getElementById('confirmNo').innerText = t('button.cancel') || document.getElementById('confirmNo').innerText);
+        document.getElementById('confirmYes') && (document.getElementById('confirmYes').innerText = t('button.send') || document.getElementById('confirmYes').innerText);
+
+        // update lang button visual
+        const langBtn = document.getElementById('langToggle');
+        if (langBtn) {
+            if (lang === 'zh') langBtn.innerText = '拼'; else langBtn.innerText = 'US';
+        }
+    }
+
+    function setLanguage(lang) {
+        window.currentLang = lang;
+        localStorage.setItem('lang', lang);
+        applyTranslations();
+    }
+
+    // init language
+    const savedLang = localStorage.getItem('lang') || 'zh';
+    setLanguage(savedLang);
+
+    // wire language toggle
+    document.getElementById('langToggle').addEventListener('click', () => {
+        const next = (window.currentLang === 'zh') ? 'en' : 'zh';
+        setLanguage(next);
+        // update clock locale immediately
+        updateClock();
+    });
+    // 获取页面元素
+    const icons = document.querySelectorAll('.desktop-icon, .dock-icon');
+    const modal = document.getElementById('modal');
+    const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    function closeModal() {
+        modal.style.display = 'none';
+        overlay.style.display = 'none';
+    }
+
+    function showModal(title, contentHTML) {
+        modalTitle.innerText = title;
+        modalContent.innerHTML = contentHTML || '暂无内容';
+        modal.style.display = 'flex';
+        overlay.style.display = 'block';
+    }
+
+    // 处理点击事件
+    icons.forEach(icon => {
+        icon.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const type = icon.getAttribute('data-type');
+            const url = icon.getAttribute('data-url');
+            const file = icon.getAttribute('data-file');
+
+            if (type === 'link' && url) {
+                window.open(url, '_blank');
+            } 
+            else if ((type === 'pdf' || file === 'resume.pdf')) {
+                const lang = window.currentLang || localStorage.getItem('lang') || 'zh';
+                const pdfFile = lang === 'zh' ? '王英人_简历_中文.pdf' : 'resume_yingren_wang.pdf';
+                window.open(pdfFile, '_blank');
+            }
+        });
+    });
+
+    // 关闭弹窗
+    closeModalBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', closeModal);
+
+    // 让桌面点击其他地方可以关闭弹窗
+    document.querySelector('.desktop').addEventListener('click', (e) => {
+        if (e.target === document.querySelector('.desktop')) {
+            closeModal();
+        }
+    });
+
+    // ---------- Mail compose logic ----------
+    const mailIcon = document.getElementById('mailIcon');
+    const composeWindow = document.getElementById('composeWindow');
+    const composeTo = document.getElementById('composeTo');
+    const composeSubject = document.getElementById('composeSubject');
+    const composeBody = document.getElementById('composeBody');
+    const composeCancel = document.getElementById('composeCancel');
+    const composeSend = document.getElementById('composeSend');
+    const confirmWindow = document.getElementById('confirmWindow');
+    const confirmText = document.getElementById('confirmText');
+    const confirmYes = document.getElementById('confirmYes');
+    const confirmNo = document.getElementById('confirmNo');
+
+    function getStickyEmail() {
+        const el = document.getElementById('stickyEmail');
+        if (el) return el.textContent.trim();
+        // fallback: try to find by label
+        const infoLabel = document.querySelector('#stickyNote .info-label.email');
+        if (!infoLabel) return '';
+        const parent = infoLabel.parentNode;
+        const label = infoLabel.textContent || '';
+        const text = parent ? parent.textContent.replace(label, '').trim() : '';
+        return text;
+    }
+
+    function openCompose() {
+        const to = getStickyEmail();
+        composeTo.value = to;
+        composeSubject.value = '';
+        composeBody.value = '';
+        composeWindow.style.display = 'block';
+        composeWindow.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeCompose() {
+        composeWindow.style.display = 'none';
+        composeWindow.setAttribute('aria-hidden', 'true');
+        const confirmWin = document.getElementById('confirmWindow');
+        if (confirmWin) {
+            confirmWin.style.display = 'none';
+            confirmWin.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    mailIcon.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCompose();
+    });
+
+    // also wire dock mail icon (if present)
+    const mailIconDockEl = document.getElementById('mailIconDock');
+    if (mailIconDockEl) {
+        mailIconDockEl.addEventListener('click', (e) => { e.stopPropagation(); openCompose(); });
+    }
+
+    composeCancel.addEventListener('click', closeCompose);
+
+    composeSend.addEventListener('click', () => {
+        const to = composeTo.value.trim();
+        const subject = composeSubject.value.trim();
+        const body = composeBody.value.trim();
+        const confTemplate = t('confirm.send') || 'Send email to {to}?';
+        confirmText.innerText = confTemplate.replace('{to}', to);
+        confirmWindow.style.display = 'flex';
+        confirmWindow.setAttribute('aria-hidden', 'false');
+        // store data on confirmWindow for later
+        confirmWindow.dataset.to = to;
+        confirmWindow.dataset.subject = subject;
+        confirmWindow.dataset.body = body;
+    });
+
+    confirmNo.addEventListener('click', () => {
+        confirmWindow.style.display = 'none';
+        confirmWindow.setAttribute('aria-hidden', 'true');
+    });
+
+    confirmYes.addEventListener('click', () => {
+        const to = confirmWindow.dataset.to || '';
+        const subject = confirmWindow.dataset.subject || '';
+        const body = confirmWindow.dataset.body || '';
+        
+        const yourEmail = 'wang_ying_ren@126.com';
+        const emailBody = `来自网站访客的留言给：${to}\n\n主题：${subject}\n\n留言内容：\n${body}`;
+        const mailtoLink = `mailto:${yourEmail}?subject=网站留言：${subject}&body=${encodeURIComponent(emailBody)}`;
+        window.location.href = mailtoLink;
+        
+        confirmWindow.style.display = 'none';
+        closeCompose();
+});
+
+    // ---------- mac header clock ----------
+    const macClock = document.querySelector('.date-time-container');
+    function updateClock() {
+        const now = new Date();
+        const locale = (window.currentLang === 'en') ? 'en-US' : 'zh-CN';
+        
+        if (locale === 'zh-CN') {
+            // 中文自定义格式：6月7日 周日 08:16 AM
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const weekday = weekdays[now.getDay()];
+            let hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            
+            // 转换为12小时制
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            
+            macClock.innerText = `${month}月${day}日 ${weekday} ${hours.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+        } else {
+            // 英文保持原样
+            const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+            const dateStr = now.toLocaleDateString(locale, opts);
+            const timeStr = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit'});
+            macClock.innerText = `${dateStr} ${timeStr}`;
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // position the green sticky so its top-right corner overlaps the yellow sticky's bottom-left
+    function positionGreenSticky() {
+        const yellow = document.getElementById('stickyNote');
+        const green = document.getElementById('greenSticky');
+        if (!yellow || !green) return;
+        const yRect = yellow.getBoundingClientRect();
+        // make green the same size as yellow
+        // top-right of green = bottom-left of yellow
+        const left = Math.max(8, Math.round(yRect.left - yRect.width * 0.2)); // add some padding so it doesn't perfectly overlap
+        const top = Math.round(yRect.bottom - yRect.height * 0.2);
+        green.style.left = left + 'px';
+        green.style.top = top + 'px';
+        green.style.display = 'block';
+    }
+
+    // initial position and on resize
+    positionGreenSticky();
+    window.addEventListener('resize', positionGreenSticky);
+
+    // Make the red "traffic" dot act like the Cancel button (close compose)
+    const redTraffic = document.querySelector('.dot.red');
+    if (redTraffic) {
+        redTraffic.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeCompose();
+        });
+    }
+
+</script>
+</body>
+</html>
